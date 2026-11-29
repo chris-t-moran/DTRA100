@@ -1,10 +1,10 @@
 import { loadSiteData } from '../lib/data.js';
 
 export async function GET({ site }) {
-  const { articles, slugs } = await loadSiteData();
+  const { articles, slugs, tours } = await loadSiteData();
   const urls = [
     { loc: new URL('/', site).href },
-    { loc: new URL('/stories/', site).href },
+    ...['/stories/', '/quiz/', '/roads/', '/tours/', '/schools/', '/privacy/'].map(p => ({ loc: new URL(p, site).href })),
     ...articles.map(a => ({
       loc: new URL(`/stories/${slugs.get(Number(a.id))}/`, site).href,
       lastmod: (a.updated_at || a.inserted_at || '').slice(0, 10)

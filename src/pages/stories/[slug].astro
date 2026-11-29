@@ -1,6 +1,7 @@
 ---
 // One page per published story: triangle100.ie/stories/<slug>/
 import PageHead from '../../components/PageHead.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
 import { loadSiteData, roadName, houseParam, LOGO } from '../../lib/data.js';
 import { storyHtml, plainText, readingMinutes } from '../../lib/text.js';
 
@@ -64,9 +65,9 @@ const mins = readingMinutes(article.description);
       <div class="modal-description" set:html={body} />
       <div class="page-cta">
         <h2>Do you remember?</h2>
-        <p>Add a memory or comment to this story, or share your own.</p>
+        <p>If this story brings back memories, or you knew the people in it, we'd love to hear from you.</p>
         <div class="page-cta-actions">
-          <a class="btn btn-primary" href={`/?article=${article.id}`}>Add a memory</a>
+          <a class="btn btn-primary" href={`/?share=${article.id}`}>Share a memory</a>
           <a class="btn btn-secondary" href="/stories/">All stories</a>
         </div>
       </div>
@@ -76,5 +77,6 @@ const mins = readingMinutes(article.description);
       <a class="nav-btn nav-next" href={linkTo(next.a)}><span>{next.a.title}</span> ›</a>
     </nav>
   </main>
+  <SiteFooter />
 </body>
 </html>

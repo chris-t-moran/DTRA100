@@ -1,0 +1,27 @@
+---
+// triangle100.ie/tours/: the walking tours, each with a printable leaflet.
+import SitePage from '../../components/SitePage.astro';
+import { loadSiteData } from '../../lib/data.js';
+const { tours } = await loadSiteData();
+---
+<SitePage title="Walking tours"
+  description="Self-guided walks around the Drumcondra Triangle. Follow them on your phone or print a leaflet."
+  path="/tours/">
+  <p class="eyebrow">Walking tours</p>
+  <h1 class="story-title">Walk the Triangle</h1>
+  <p class="dek">Follow a tour on the map with your phone, or print a leaflet to take with you. Each stop has a QR code for the full story.</p>
+  {tours.length === 0 && <p class="page-cta">New tours are on the way.</p>}
+  <ul class="tour-list">
+    {tours.map(t => (
+      <li class="tour-card-page">
+        <h2>{t.title}</h2>
+        {t.description && <p>{t.description}</p>}
+        <p class="activity-meta">{t.tour_stops.length} stops{t.duration_minutes ? ` · about ${t.duration_minutes} minutes` : ''}</p>
+        <div class="page-cta-actions">
+          <a class="btn btn-primary btn-sm" href={`/?tour=${t.id}`}>Start on the map</a>
+          <a class="btn btn-secondary btn-sm" href={`/tours/${t.slug}/print/`}>Printable leaflet</a>
+        </div>
+      </li>
+    ))}
+  </ul>
+</SitePage>

@@ -1,0 +1,61 @@
+---
+// triangle100.ie/schools/: classroom ideas and the road-to-2029 schools project.
+import SitePage from '../../components/SitePage.astro';
+import { loadSiteData } from '../../lib/data.js';
+const { residents, articles, tours } = await loadSiteData();
+const firstTour = tours[0];
+---
+<SitePage title="For schools"
+  description="Ready-made local history for classrooms near the Drumcondra Triangle: 1929 house records, road names, a walking tour and a memory-collecting project in the run-up to the 2029 centenary."
+  path="/schools/">
+  <p class="eyebrow">For schools</p>
+  <h1 class="story-title">The Triangle as a classroom</h1>
+  <p class="dek">The Triangle is history on your doorstep. Every one of its {residents.length} houses has a record from 1929, and {articles.length} stories (and counting) tell the lives of the people who lived in them. Here are some ways to use it with a class.</p>
+
+  <ol class="activity-list">
+    <li class="activity">
+      <h2>House detectives</h2>
+      <p>Pick a house, perhaps one a pupil lives in or passes every day. Look up who first lived there in 1929, what they worked at, where they moved from and what the house cost. Then turn that price into today's money.</p>
+      <p class="activity-meta">Good for: local studies, homes, continuity and change · 30–40 minutes</p>
+      <a class="btn btn-secondary btn-sm" href="/?view=1929">Open the 1929 houses</a>
+    </li>
+    <li class="activity">
+      <h2>What's in a name?</h2>
+      <p>Most Triangle roads honour scholars who worked to save the Irish language. Pupils research their road's namesake, find its Irish name on the street sign, and present why a new Irish state in the 1920s chose these heroes.</p>
+      <p class="activity-meta">Good for: history, Gaeilge, the founding of the state · one or two lessons</p>
+      <a class="btn btn-secondary btn-sm" href="/roads/">Who are the roads named after?</a>
+    </li>
+    <li class="activity">
+      <h2>Then and now</h2>
+      <p>Compare the jobs of the 1929 leaseholders (labourers, clerks, carpenters, compositors, insurance agents) with work in the area today. Some leaseholders are listed only as "married woman" or "widow". What does that tell us about women's lives in 1929?</p>
+      <p class="activity-meta">Good for: data handling, social history · 40 minutes</p>
+      <a class="btn btn-secondary btn-sm" href="/?view=numbers">See 1929 in numbers</a>
+    </li>
+    <li class="activity">
+      <h2>Walk it</h2>
+      <p>Print a walking-tour leaflet and take the class out. Each stop has a short story, and a QR code opens the full version on a phone or tablet.</p>
+      <p class="activity-meta">Good for: fieldwork · about an hour</p>
+      <a class="btn btn-secondary btn-sm" href={firstTour ? `/tours/${firstTour.slug}/print/` : '/tours/'}>Printable leaflet</a>
+    </li>
+    <li class="activity">
+      <h2>Triangle Trail in class</h2>
+      <p>Seven quick questions a day on the stories and houses of the Triangle. Play it together on the board as a warm-up, or try the practice rounds as a team game.</p>
+      <p class="activity-meta">Good for: a five-minute starter</p>
+      <a class="btn btn-secondary btn-sm" href="/quiz/">Play the Trail</a>
+    </li>
+  </ol>
+
+  <section class="page-cta">
+    <p class="eyebrow">The road to 2029</p>
+    <h2>Become a memory collector</h2>
+    <p>The houses are nearly a hundred years old, and the people who remember their early days won't always be here. We'd like each class taking part to collect one memory a year between now and the centenary in 2029. Pupils interview a grandparent, neighbour or older friend about growing up in or near the Triangle, and the class writes it up for the archive.</p>
+    <ul>
+      <li>The teacher sends us the finished story. Pupils don't need to use the site.</li>
+      <li>We credit the class and school, never a child's full name.</li>
+      <li>We don't publish photos of children. We need written permission from the person interviewed before we publish their memory.</li>
+    </ul>
+    <div class="page-cta-actions">
+      <a class="btn btn-primary btn-sm" href="mailto:triangle100project@gmail.com?subject=Triangle100%20schools%20project">Get in touch to take part</a>
+    </div>
+  </section>
+</SitePage>

@@ -11,7 +11,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 import { CONFIG as IMPORTED_CONFIG } from './config.js';
 import { initHistoryFeatures, showHouseLookup, showNumbers, handleHouseLink, storiesForHouse } from './history-features.js';
-import { slugMap } from './slug.js';
+import { slugMap, slugify } from './slug.js';
 const CONFIG = IMPORTED_CONFIG;
 
 // Public article columns (contributor_email is private and not readable by visitors)
@@ -348,152 +348,6 @@ const a11y = {
     announcer.setAttribute('aria-atomic', 'true');
     document.body.appendChild(announcer);
     return announcer;
-  }
-};
-
-// =============================================================================
-// Reactions System
-// =============================================================================
-
-const reactions = {
-  types: [
-    { id: 'heart', label: 'Love this', icon: '❤️' },
-    { id: 'memory', label: 'I remember this', icon: '💭' },
-    { id: 'photo', label: 'I have photos', icon: '📷' }
-  ],
-  
-  async load(articleId) {
-    try {
-      const { data, error } = await state.db
-        .from('article_reactions')
-        .select('id, reaction_type, comment, author_name, created_at')
-        .eq('article_id', articleId)
-        .eq('approved', true)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return data || [];
-    } catch (e) {
-      console.warn('Failed to load reactions:', e);
-      return [];
-    }
-  },
-  
-  async submit(articleId, reactionType, comment = '', authorName = '', authorEmail = '') {
-    try {
-      const { error } = await state.db
-        .from('article_reactions')
-        .insert([{
-          article_id: articleId,
-          reaction_type: 'memory',
-          comment: comment.trim().slice(0, 500),
-          author_name: authorName.trim().slice(0, 100),
-          author_email: authorEmail.trim().slice(0, 254) || null
-        }]);
-      
-      if (error) throw error;
-      return { ok: true };
-    } catch (e) {
-      console.error('Failed to submit reaction:', e);
-      return { ok: false, error: e };
-    }
-  },
-  
-  render(reactionsData) {
-    if (!reactionsData.length) return '';
-    
-    const grouped = {};
-    reactionsData.forEach(r => {
-      if (!grouped[r.reaction_type]) grouped[r.reaction_type] = [];
-      grouped[r.reaction_type].push(r);
-    });
-    
-    let html = '<div class="reactions-section"><h4>Community Reactions</h4>';
-    html += '<div class="reaction-counts">';
-    this.types.forEach(type => {
-      const count = grouped[type.id]?.length || 0;
-      if (count > 0) {
-        html += `<span class="reaction-badge">${type.icon} ${count}</span>`;
-      }
-    });
-    html += '</div>';
-    
-    const withComments = reactionsData.filter(r => r.comment);
-    if (withComments.length > 0) {
-      html += '<div class="reaction-comments">';
-      withComments.slice(0, 5).forEach(r => {
-        const type = this.types.find(t => t.id === r.reaction_type);
-        const date = new Date(r.created_at).toLocaleDateString();
-        html += `
-          <div class="reaction-comment">
-            <span class="reaction-icon">${type?.icon || '💬'}</span>
-            <div class="reaction-content">
-              <p>${utils.escape(r.comment)}</p>
-              <small>${utils.escape(r.author_name || 'Anonymous')} • ${date}</small>
-            </div>
-          </div>
-        `;
-      });
-      html += '</div>';
-    }
-    
-    html += '</div>';
-    return html;
-  },
-  
-  createForm(articleId) {
-    const form = document.createElement('form');
-    form.className = 'reaction-form';
-    form.innerHTML = `
-      <h4>Share your reaction</h4>
-      <label class="reaction-field">
-        <span>Your memory or comment (optional):</span>
-        <textarea name="comment" rows="3" maxlength="500" placeholder="Share your thoughts..."></textarea>
-      </label>
-      <label class="reaction-field">
-        <span>Your name (optional):</span>
-        <input type="text" name="author_name" maxlength="100" placeholder="Anonymous">
-      </label>
-      <label class="reaction-field">
-        <span>Email (optional, for follow-up only):</span>
-        <input type="email" name="author_email" maxlength="254" placeholder="you@example.com">
-      </label>
-      ${utils.honeypotHTML}
-      <button type="submit" class="sf-btn sf-btn-primary">Submit Reaction</button>
-      <p class="reaction-note">Your reaction will appear after moderation.</p>
-    `;
-    
-    form.dataset.openedAt = Date.now();
-    const thanks = '<p class="reaction-success">✓ Thank you! Your reaction will appear after review.</p>';
-    
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (utils.looksLikeBot(form)) { form.innerHTML = thanks; return; }
-      const fd = new FormData(form);
-      const btn = form.querySelector('button[type="submit"]');
-      const oldText = btn.textContent;
-      
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      
-      const result = await this.submit(
-        articleId,
-        fd.get('reaction_type'),
-        fd.get('comment'),
-        fd.get('author_name'),
-        fd.get('author_email')
-      );
-      
-      if (result.ok) {
-        form.innerHTML = thanks;
-      } else {
-        btn.disabled = false;
-        btn.textContent = oldText;
-        utils.toast(utils.submitErrorMessage(result.error), { type: 'error', duration: 7000 });
-      }
-    });
-    
-    return form;
   }
 };
 
@@ -1412,15 +1266,7 @@ function createModal(article) {
   
   modal.appendChild(content);
 
-  // Load reactions
-  (async () => {
-    const data = await reactions.load(article.id);
-    const container = content.querySelector(`#reactions-container-${article.id}`);
-    if (container) container.innerHTML = reactions.render(data);
-    
-    const formContainer = content.querySelector(`#reaction-form-container-${article.id}`);
-    if (formContainer) formContainer.appendChild(reactions.createForm(article.id));
-  })();
+  wireMemoryButton(content, article);
   
   const closeModal = () => {
     const articleId = modal.dataset.articleId;
@@ -1571,14 +1417,22 @@ function getModalHTML(article) {
       ${(article.short_desc || by) ? `<p class="story-dek">${[esc(article.short_desc || ''), by].filter(Boolean).join(' · ')}</p>` : ''}
       ${modalHouseNote(article)}
       <div class="modal-description">${utils.richText(article.description)}</div>
-      <div id="reactions-container-${article.id}"></div>
-      <div id="reaction-form-container-${article.id}"></div>
+      <aside class="memory-cta">
+        <h3>Do you remember?</h3>
+        <p>If this story brings back memories, or you knew the people in it, we'd love to hear from you.</p>
+        <button type="button" class="btn btn-secondary btn-sm memory-btn">Share a memory</button>
+      </aside>
     </article>
     <nav class="story-nav" aria-label="More stories">
       <button type="button" class="nav-btn nav-prev" aria-label="Previous story: ${esc(prev?.title || '')}">‹ <span>${esc(prev?.title || 'Previous')}</span></button>
       <button type="button" class="nav-btn nav-next" aria-label="Next story: ${esc(next?.title || '')}"><span>${esc(next?.title || 'Next')}</span> ›</button>
     </nav>
   `;
+}
+
+// "Do you remember?" opens the story form with a title that links the memory to this story
+function wireMemoryButton(content, article) {
+  content.querySelector('.memory-btn')?.addEventListener('click', () => showStoryForm(`Memory of: ${article.title}`));
 }
 
 function modalHouseNote(article) {
@@ -1601,13 +1455,7 @@ function updateModalContent(article) {
     content.innerHTML = getModalHTML(article);
     content.scrollTop = 0;
     content.classList.remove('fade-out');
-    (async () => {
-      const data = await reactions.load(article.id);
-      const container = content.querySelector(`#reactions-container-${article.id}`);
-      if (container) container.innerHTML = reactions.render(data);
-      const formContainer = content.querySelector(`#reaction-form-container-${article.id}`);
-      if (formContainer) formContainer.appendChild(reactions.createForm(article.id));
-    })();
+    wireMemoryButton(content, article);
     currentModal.dataset.articleId = article.id;
     utils.updateURL(article.id, true);
     
@@ -1685,7 +1533,7 @@ function createResidentPopup(r) {
 // Story Submission Form
 // =============================================================================
 
-function showStoryForm() {
+function showStoryForm(prefillTitle = '') {
   let dlg = document.getElementById('story-form-dialog');
   
   if (!dlg) {
@@ -1793,6 +1641,9 @@ function showStoryForm() {
     }
   })();
   
+  const titleInput = dlg.querySelector('#story-form input[name="title"]');
+  if (titleInput && prefillTitle && !titleInput.value) titleInput.value = prefillTitle.slice(0, 200);
+
   try {
     if (!dlg.open) {
       const sf = dlg.querySelector('#story-form');
@@ -1809,7 +1660,25 @@ function showStoryForm() {
 async function handleDeepLink() {
   const params = new URLSearchParams(window.location.search);
   const articleId = params.get('article');
-  
+  // Links from the quiz, leaflets and other pages: ?view=1929, ?view=numbers, ?tour=<id>
+  const view = params.get('view');
+  const tourId = Number(params.get('tour'));
+  if (view === '1929' || view === 'numbers') {
+    setEra('1929');
+    if (view === 'numbers') showNumbers();
+    return;
+  }
+  if (tourId > 0) {
+    tours.start(tourId).catch(() => {});
+    return;
+  }
+  // ?share=1 opens the story form; ?share=<story id> starts it as a memory of that story
+  if (params.has('share')) {
+    const about = state.articlesById.get(Number(params.get('share')));
+    showStoryForm(about ? `Memory of: ${about.title}` : '');
+    return;
+  }
+
   if (!articleId) { handleHouseLink(); return; }
   
   const id = Number(articleId);
@@ -2352,6 +2221,7 @@ function showToursDialog() {
               ${tour.duration_minutes ? `<span>~${tour.duration_minutes} minutes</span>` : ''}
             </div>
             <button class="sf-btn sf-btn-primary" type="button">Start Tour</button>
+            <a class="tour-print-link" href="/tours/${encodeURIComponent(slugify(tour.title))}/print/">Printable leaflet</a>
           </div>
         </div>
       `).join('');
