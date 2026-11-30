@@ -14,12 +14,15 @@ const data = {
 };
 ---
 <SitePage title="Triangle Trail: the daily Triangle quiz"
-  description="Seven questions a day on the people, places and houses of the Drumcondra Triangle. Walk the Trail and share your score."
+  description="A new Trail every evening at 19:29. Seven questions on the people, places and houses of the Drumcondra Triangle. Walk the Trail and share your score."
   path="/quiz/" bodyClass="quiz-page">
   <script type="application/json" id="quiz-data" set:html={JSON.stringify(data)} />
   <section class="quiz" aria-labelledby="quiz-title">
     <p class="eyebrow">Daily quiz</p>
-    <h1 id="quiz-title" class="story-title">Triangle Trail</h1>
+    <div class="quiz-head">
+      <h1 id="quiz-title" class="story-title">Triangle Trail</h1>
+      <p class="quiz-time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>New Trail daily at <strong>19:29</strong></span></p>
+    </div>
     <p class="quiz-sub" id="quiz-sub">Seven questions on the stories and houses of the Triangle. Each right answer walks you a step further along the Trail.</p>
 
     <ol class="trail" id="trail" aria-label="Your progress along the Trail"></ol>
