@@ -97,16 +97,17 @@ const description = 'A celebration of one of Ireland\'s first social housing est
 
       <button id="share-story-btn" class="btn btn-share" type="button">Share your story</button>
       <a class="panel-link" href="/stories/">Browse all stories as a list</a>
+      <p class="panel-foot"><a href="/privacy/">Privacy</a></p>
       <section id="about-project" class="panel-card"></section>
     </section>
 
     <!-- Bottom tabs (phones) / panel tabs (larger screens) -->
     <nav id="tabbar" aria-label="Main">
-      <button type="button" data-tab="explore" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>
-        <span>Explore</span>
-      </button>
-      <button type="button" data-tab="stories">
+      <a href="/quiz/" data-tab="quiz">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17.2v.3"/></svg>
+        <span>Quiz</span>
+      </a>
+      <button type="button" data-tab="stories" aria-current="page">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19v2M8 7h6"/></svg>
         <span>Stories</span>
       </button>

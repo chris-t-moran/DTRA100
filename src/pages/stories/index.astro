@@ -1,6 +1,7 @@
 ---
 // triangle100.ie/stories/: every published story as a list (also helps search engines find them all)
 import PageHead from '../../components/PageHead.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
 import { loadSiteData, roadName, LOGO } from '../../lib/data.js';
 
 const { articles, slugs, residentsById } = await loadSiteData();
@@ -43,5 +44,6 @@ const url = new URL('/stories/', Astro.site).href;
       })}
     </ul>
   </main>
+  <SiteFooter />
 </body>
 </html>

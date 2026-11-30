@@ -1,0 +1,87 @@
+---
+// triangle100.ie/tours/<tour>/print/: an A4 leaflet for a walking tour, with a map
+// drawn from the 1929 house positions and a QR code for each stop's full story.
+import QRCode from 'qrcode';
+import PageHead from '../../../components/PageHead.astro';
+import { loadSiteData, roadName, LOGO } from '../../../lib/data.js';
+import { plainText } from '../../../lib/text.js';
+import { tourMapSvg } from '../../../lib/tourmap.js';
+
+export async function getStaticPaths() {
+  const { tours } = await loadSiteData();
+  return tours.map(tour => ({ params: { slug: tour.slug }, props: { tour } }));
+}
+
+const { tour } = Astro.props;
+const { residents, residentsById, slugs } = await loadSiteData();
+const site = Astro.site.href.replace(/\/$/, '');
+const qr = (text) => QRCode.toString(text, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#1C2420', light: '#0000' } });
+
+const stops = await Promise.all(tour.tour_stops.map(async (s, i) => {
+  const a = s.article;
+  const house = a.resident_id != null ? residentsById.get(Number(a.resident_id)) : null;
+  const link = `${site}/stories/${slugs.get(Number(a.id))}/`;
+  const longer = Math.max(140, Math.min(420, Math.floor(1250 / tour.tour_stops.length)));  // keeps the leaflet to one A4 page
+  return {
+    n: i + 1, title: a.title, dek: a.short_desc,
+    where: house ? `${house.housenumber} ${roadName(house.road)}` : '',
+    text: plainText(s.intro_text && s.intro_text.length > 40 ? s.intro_text : a.description, longer),
+    link, qr: await qr(link)
+  };
+}));
+const startLink = `${site}/?tour=${tour.id}`;
+const startQr = await qr(startLink);
+const map = tourMapSvg(residents, tour.tour_stops);
+const url = `${site}/tours/${tour.slug}/print/`;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <PageHead title={`${tour.title}: printable walking tour`} description={tour.description || `A walking tour of the Drumcondra Triangle with ${stops.length} stops.`} url={url} />
+  <meta name="robots" content="noindex" />
+  <style is:inline>@page { size: A4; margin: 0; }</style>
+</head>
+<body class="leaflet-page">
+  <div class="leaflet-toolbar">
+    <a href="/tours/">← All tours</a>
+    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print this leaflet</button>
+  </div>
+  <article class="leaflet">
+    <header class="leaflet-head">
+      <img src={LOGO} alt="" width="48" height="48" />
+      <div>
+        <p class="eyebrow">Triangle100 walking tour</p>
+        <h1>{tour.title}</h1>
+        <p class="leaflet-meta">{stops.length} stops{tour.duration_minutes ? ` · about ${tour.duration_minutes} minutes` : ''} · Drumcondra Triangle, Dublin 9</p>
+      </div>
+    </header>
+    <div class="leaflet-body">
+    <div class="leaflet-side">
+      {tour.description && <p class="leaflet-intro">{tour.description}</p>}
+      <figure class="leaflet-map">
+        <Fragment set:html={map} />
+        <figcaption>Each grey dot is a house built in 1929. Follow the numbers.</figcaption>
+      </figure>
+    </div>
+    <ol class="leaflet-stops">
+      {stops.map(s => (
+        <li class="leaflet-stop">
+          <span class="leaflet-num" aria-hidden="true">{s.n}</span>
+          <div class="leaflet-stop-text">
+            <h2>{s.title}</h2>
+            {(s.where || s.dek) && <p class="leaflet-where">{[...new Set([s.where, s.dek].filter(Boolean))].join(' · ')}</p>}
+            <p>{s.text}</p>
+          </div>
+          <div class="leaflet-qr" aria-hidden="true"><Fragment set:html={s.qr} /><span>Full story</span></div>
+        </li>
+      ))}
+    </ol>
+    </div>
+    <footer class="leaflet-foot">
+      <div class="leaflet-qr"><Fragment set:html={startQr} /></div>
+      <p><strong>Walk it on your phone.</strong> Scan to open this tour on the Triangle100 map, with directions between stops.<br />
+        Share your own memories at <strong>triangle100.ie</strong> · triangle100project@gmail.com</p>
+    </footer>
+  </article>
+</body>
+</html>

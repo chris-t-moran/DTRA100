@@ -1,0 +1,25 @@
+---
+// Shared frame for the simple pages: head, top bar, content, footer.
+import PageHead from './PageHead.astro';
+import SiteFooter from './SiteFooter.astro';
+import { LOGO } from '../lib/data.js';
+const { title, description, path, image, wide = false, bodyClass = '' } = Astro.props;
+const url = new URL(path, Astro.site).href;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <PageHead title={title} description={description} url={url} image={image} />
+  <slot name="head" />
+</head>
+<body class={`page ${bodyClass}`.trim()}>
+  <header class="page-top">
+    <a class="page-brand" href="/"><img src={LOGO} alt="" width="36" height="36" /><span>Triangle100</span></a>
+    <a class="btn btn-secondary btn-sm" href="/">Explore the map</a>
+  </header>
+  <main class={wide ? 'page-wide' : 'page-text'}>
+    <slot />
+  </main>
+  <SiteFooter />
+</body>
+</html>

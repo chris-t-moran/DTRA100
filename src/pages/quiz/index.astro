@@ -1,0 +1,33 @@
+---
+// triangle100.ie/quiz/: the Triangle Trail, a daily seven-question walk through the Triangle.
+// Story questions come live from Supabase (approved rows only); 1929 questions are made
+// in the browser from the records embedded below, so the quiz still works if Supabase is slow.
+import SitePage from '../../components/SitePage.astro';
+import { loadSiteData, roadName, houseParam } from '../../lib/data.js';
+
+const { residents, slugs, articles } = await loadSiteData();
+const data = {
+  residents: residents
+    .filter(r => r.housenumber != null && r.road)
+    .map(r => [r.housenumber, roadName(r.road), r.lessee || '', r.occupation || '', r.consideration ?? null, r.formeraddress || '', houseParam(r)]),
+  stories: Object.fromEntries(articles.map(a => [a.id, { slug: slugs.get(Number(a.id)), title: a.title }]))
+};
+---
+<SitePage title="Triangle Trail: the daily Triangle quiz"
+  description="Seven questions a day on the people, places and houses of the Drumcondra Triangle. Walk the Trail and share your score."
+  path="/quiz/" bodyClass="quiz-page">
+  <script type="application/json" id="quiz-data" set:html={JSON.stringify(data)} />
+  <section class="quiz" aria-labelledby="quiz-title">
+    <p class="eyebrow">Daily quiz</p>
+    <h1 id="quiz-title" class="story-title">Triangle Trail</h1>
+    <p class="quiz-sub" id="quiz-sub">Seven questions on the stories and houses of the Triangle. Each right answer walks you a step further along the Trail.</p>
+
+    <ol class="trail" id="trail" aria-label="Your progress along the Trail"></ol>
+
+    <div class="quiz-card" id="quiz-card">
+      <p class="quiz-loading">Lacing up the walking boots…</p>
+    </div>
+    <noscript><p class="quiz-card">The quiz needs JavaScript. You can still <a href="/stories/">read the stories</a>.</p></noscript>
+  </section>
+  <script type="module" src="/quiz.js" is:inline></script>
+</SitePage>
