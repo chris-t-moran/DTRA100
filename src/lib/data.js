@@ -20,17 +20,15 @@ let cache = null;
 // Returns { articles, residents, slugs, byId }: published stories only, oldest first.
 export async function loadSiteData() {
   if (cache) return cache;
-  let articles, residents, tours, roadNames;
+  let articles, residents, tours;
   if (process.env.T100_FIXTURE) {
-    // Local testing without network access: a JSON file with { articles, residents, tours, roadNames }
-    ({ articles, residents, tours = [], roadNames = [] } = JSON.parse(readFileSync(process.env.T100_FIXTURE, 'utf8')));
+    // Local testing without network access: a JSON file with { articles, residents, tours }
+    ({ articles, residents, tours = [] } = JSON.parse(readFileSync(process.env.T100_FIXTURE, 'utf8')));
   } else {
-    [articles, residents, tours, roadNames] = await Promise.all([
+    [articles, residents, tours] = await Promise.all([
       rest(`articles?select=${ARTICLE_COLS},lat,lon&active=eq.true&order=id.asc`),
       rest(`residents?select=${RESIDENT_COLS}`),
-      rest(`tours?select=${TOUR_COLS}&active=eq.true&order=sort_order.asc`),
-      // Only rows ticked "approved" are readable; an empty list just shows a "coming soon" note
-      rest(`road_names?select=${ROAD_COLS}&order=sort_order.asc`).catch(e => { console.warn(String(e)); return []; })
+      rest(`tours?select=${TOUR_COLS}&active=eq.true&order=sort_order.asc`)
     ]);
   }
   if (!articles.length) throw new Error('No published stories returned from Supabase; refusing to build an empty site.');
@@ -46,12 +44,11 @@ export async function loadSiteData() {
       .sort((a, b) => a.stop_number - b.stop_number)
       .map(s => ({ ...s, article: articlesById.get(Number(s.article_id)) }))
   })).filter(t => t.tour_stops.length);
-  cache = { articles, residents, slugs, residentsById, articlesById, tours, roadNames };
+  cache = { articles, residents, slugs, residentsById, articlesById, tours };
   return cache;
 }
 
 const TOUR_COLS = 'id,title,description,duration_minutes,theme,sort_order,tour_stops(stop_number,article_id,intro_text)';
-const ROAD_COLS = 'road,display_name,irish_name,honoree,life_dates,summary,confidence,source_label,source_url,sort_order';
 
 export const ROAD_DISPLAY = { "O'Neachtain": "O'Neachtain Road", 'Coymn Place': 'Comyn Place' };
 export const roadName = (r) => ROAD_DISPLAY[r] || r || '';

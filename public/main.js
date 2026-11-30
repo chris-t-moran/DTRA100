@@ -746,7 +746,12 @@ function setEra(era) {
   const past = era === '1929';
   const showing = state.residentMarkers.length > 0 && state.map.hasLayer(state.residentMarkers[0]);
   if (past !== showing) {
-    document.getElementById('map').classList.toggle('sepia', past);
+    const mapEl = document.getElementById('map');
+    // Hide the marker layers for a moment so the new set fades in rather than popping
+    mapEl.classList.add('era-fading');
+    mapEl.classList.toggle('sepia', past);
+    showEraChip(past ? 'Travelling back to 1929…' : 'Returning to today…');
+    requestAnimationFrame(() => requestAnimationFrame(() => mapEl.classList.remove('era-fading')));
     if (past) {
       if (state.articleMarkers) state.map.removeLayer(state.articleMarkers);
       state.residentMarkers.forEach(m => m.addTo(state.map));
@@ -766,7 +771,24 @@ function setEra(era) {
   document.getElementById('era-today-panel').hidden = past;
   document.getElementById('era-1929-panel').hidden = !past;
   updatePanelHeader();
-  setActiveTab(past ? '1929' : (state.activeTab === '1929' ? 'explore' : state.activeTab));
+  setActiveTab(past ? '1929' : (state.activeTab === '1929' ? 'stories' : state.activeTab));
+}
+
+// Short caption over the map while the era changes
+function showEraChip(text) {
+  const host = state.map.getContainer();
+  let chip = host.querySelector('.era-chip');
+  if (!chip) {
+    chip = document.createElement('div');
+    chip.className = 'era-chip';
+    chip.setAttribute('role', 'status');
+    host.appendChild(chip);
+  }
+  chip.innerHTML = '<span class="era-chip-dot" aria-hidden="true"></span><span class="era-chip-text"></span>';
+  chip.querySelector('.era-chip-text').textContent = text;
+  chip.classList.add('show');
+  clearTimeout(chip._hide);
+  chip._hide = setTimeout(() => chip.classList.remove('show'), 1100);
 }
 
 // Kept for older callers: flips between the two eras
@@ -831,9 +853,6 @@ function setupTabs() {
       const tab = btn.dataset.tab;
       if (currentModal) currentModal._close?.();
       switch (tab) {
-        case 'explore':
-          setEra('today'); setActiveTab('explore'); sheet.set('peek');
-          break;
         case 'stories':
           setEra('today'); setActiveTab('stories'); sheet.set('full');
           setTimeout(() => document.getElementById('article-search-input')?.focus({ preventScroll: true }), 350);
@@ -1945,8 +1964,23 @@ const tours = {
       startedAt: Date.now()
     };
 
+    this.focusMarkers(state.activeTour);
     slideContentPanelDown();    
     this.goToStop(0);
+  },
+
+  // Hide story markers that aren't on the tour; exitTour() puts them back
+  focusMarkers(tour) {
+    this.unfocusMarkers();
+    if (!state.articleMarkers) return;
+    const onTour = new Set(tour.tour_stops.map(s => Number(s.article_id ?? s.articles?.id)));
+    state.hiddenForTour = state.articleMarkers.getLayers().filter(m => !onTour.has(Number(m._article?.id)));
+    state.articleMarkers.removeLayers(state.hiddenForTour);
+  },
+
+  unfocusMarkers() {
+    if (state.hiddenForTour?.length && state.articleMarkers) state.articleMarkers.addLayers(state.hiddenForTour);
+    state.hiddenForTour = [];
   },
   
   showTourPath(tour) {
@@ -2149,6 +2183,7 @@ const tours = {
       try { container.remove(); } catch(e) {}
     });
     
+    this.unfocusMarkers();
     state.activeTour = null;
     state.tourPathShown = false;
     restoreContentPanel();
@@ -2175,6 +2210,10 @@ function showToursDialog() {
           <p>Loading tours...</p>
         </div>
       </div>
+      <nav class="tours-more" aria-label="More for walkers and schools">
+        <a href="/tours/"><strong>Printable leaflets</strong><span>A4 tour sheets with a map and QR codes</span></a>
+        <a href="/schools/"><strong>For schools</strong><span>Classroom ideas and the road to 2029</span></a>
+      </nav>
     </div>
   `;
   

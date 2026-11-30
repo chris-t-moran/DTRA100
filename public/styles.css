@@ -136,7 +136,26 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(31, 107, 67,
 #mainpage { position: fixed; inset: 0; }
 
 #map { position: absolute; inset: 0; z-index: 1; background: #ECE8DF; }
+#map .leaflet-tile-pane { transition: filter .7s ease; }
 #map.sepia .leaflet-tile-pane { filter: sepia(.65) saturate(.85) brightness(1.03); }
+/* Era change: markers fade in instead of popping, and a caption says where you're going */
+#map .leaflet-overlay-pane, #map .leaflet-marker-pane { transition: opacity .55s ease; }
+#map.era-fading .leaflet-overlay-pane, #map.era-fading .leaflet-marker-pane { opacity: 0; transition: none; }
+.era-chip {
+  position: absolute; z-index: 800; top: 72px; left: 50%; transform: translate(-50%, -6px);
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  background: var(--card); box-shadow: var(--shadow-2); font: 500 14px var(--font-ui); color: var(--ink);
+  opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease;
+}
+.era-chip.show { opacity: 1; transform: translate(-50%, 0); }
+.era-chip-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--green); animation: era-spin .8s linear infinite; }
+@keyframes era-spin { to { transform: rotate(360deg); } }
+#era-today-panel:not([hidden]), #era-1929-panel:not([hidden]) { animation: era-in .35s ease both; }
+@keyframes era-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  #map .leaflet-tile-pane, #map .leaflet-overlay-pane, #map .leaflet-marker-pane, .era-chip { transition: none; }
+  .era-chip-dot, #era-today-panel, #era-1929-panel { animation: none !important; }
+}
 
 #topbar {
   position: absolute; z-index: 600; top: var(--topbar-top); left: 12px; right: 12px;
@@ -203,7 +222,8 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(31, 107, 67,
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--card); border-top: 1px solid var(--line);
 }
-#tabbar button {
+#tabbar button, #tabbar a {
+  text-decoration: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border: none; background: none; cursor: pointer; color: var(--ink-2); font: 500 11px var(--font-ui);
 }
@@ -596,6 +616,12 @@ body.page { overflow: auto; }
 .page-foot { border-top: 1px solid var(--line); padding: 20px 20px calc(28px + env(safe-area-inset-bottom, 0px)); font-size: 14px; color: var(--ink-2); text-align: center; }
 .page-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-bottom: 10px; }
 .page-foot a { color: var(--ink); }
+
+/* Tours panel: printable leaflets and schools */
+.tours-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 20px 20px; }
+.tours-more a { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--r-md); background: var(--card); box-shadow: var(--shadow-1); text-decoration: none; color: var(--ink); }
+.tours-more strong { font: 600 15px var(--font-serif); }
+.tours-more span { font-size: 12.5px; color: var(--ink-2); }
 
 /* Main map panel: links to the other pages */
 .panel-more { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
