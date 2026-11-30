@@ -3,7 +3,8 @@ import { CONFIG } from './config.js';
 
 const PER_DAY = 7;
 const STORY_PER_DAY = 5;            // the rest are made from the 1929 records
-const FIRST_DAY = '2026-12-01';      // Trail #1
+const FIRST_DAY = '2026-11-30';      // Trail #1 opened at 19:29 that evening
+const OPENS = { h: 19, m: 29 };       // a new Trail every evening at 19:29
 const EUR_PER_1929_POUND = 82.85;    // CSO CPI, mid-January 2024 (see the 1929 in numbers panel)
 const LANDMARKS = [
   'Drumcondra Bridge', 'Millmount Avenue', "St Catherine's Well", 'Griffith Park',
@@ -32,9 +33,40 @@ function shuffle(arr, rand) {
 const pick = (arr, rand) => arr[Math.floor(rand() * arr.length)];
 
 // ---------------------------------------------------------------- dates
-const dublinToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Dublin' }).format(new Date());
+// Dublin wall-clock time, whatever the visitor's own time zone
+function dublinNow() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Dublin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  return { y: +parts.year, mo: +parts.month, d: +parts.day, mins: +parts.hour * 60 + +parts.minute };
+}
+// The Trail "day" starts at 19:29, so before then it's still yesterday's Trail
+function dublinToday() {
+  const n = dublinNow();
+  const back = n.mins < OPENS.h * 60 + OPENS.m ? 86400000 : 0;
+  return new Date(Date.UTC(n.y, n.mo - 1, n.d) - back).toISOString().slice(0, 10);
+}
+// "in 3 hours 12 minutes" until the next 19:29
+function untilNext() {
+  const n = dublinNow();
+  let left = OPENS.h * 60 + OPENS.m - n.mins;
+  if (left <= 0) left += 24 * 60;
+  const h = Math.floor(left / 60), m = left % 60;
+  return [h && `${h} hour${h === 1 ? '' : 's'}`, m && `${m} minute${m === 1 ? '' : 's'}`].filter(Boolean).join(' ') || 'a moment';
+}
+const closesWhen = () => (dublinNow().mins < OPENS.h * 60 + OPENS.m ? 'this evening' : 'tomorrow evening');
+
+// Awards by score
+function award(score, total) {
+  const braine = data.stories[3];
+  if (score === total) return { cls: 'mafia', name: 'Drumcondra Mafia',
+    html: 'You’re a fully paid-up member of the <strong>Drumcondra Mafia</strong>. Take your rightful place upon the walls of Fagan’s.' };
+  if (score >= 4) return { cls: 'braine', name: 'Harry Braine Photographic Memory Award',
+    html: `You win the <strong>Harry Braine Photographic Memory Award</strong>, named for the photographer, inventor and magician of 42 O’Daly Road.${braine ? ` <a href="/stories/${esc(braine.slug)}/">Meet Harry</a>.` : ''}` };
+  return { cls: 'blowin', name: 'Blow-in',
+    html: 'Just a <strong>blow-in</strong>, like Samuel Wright of 37 Walsh Road, formerly of 19 Marino Park, our estate’s closest cousin. Come back at 19:29 and try again!' };
+}
 const dayNumber = (iso) => Math.max(1, Math.round((Date.parse(iso) - Date.parse(FIRST_DAY)) / 86400000) + 1);
-const niceDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' });
 
 // ---------------------------------------------------------------- storage (may be unavailable)
 const store = {
@@ -206,27 +238,27 @@ function play(questions, { mode, iso, onDone, resume = [] }) {
 
 function shareText(iso, results) {
   const score = results.filter(Boolean).length;
-  return `Triangle Trail #${dayNumber(iso)} · ${score}/${results.length}\n${results.map(r => (r ? '🟩' : '⬜')).join('')}\nI walked as far as ${LANDMARKS[score]}.\nhttps://triangle100.ie/quiz/`;
+  return `Triangle Trail #${dayNumber(iso)} · ${score}/${results.length}\n${results.map(r => (r ? '🟩' : '⬜')).join('')}\n🏅 ${award(score, results.length).name}\nNew Trail daily at 19:29 · https://triangle100.ie/quiz/`;
 }
 
 function summary(results, { mode, iso, pool }) {
   const score = results.filter(Boolean).length;
   drawTrail(results, results.length);
-  const lines = ['A gentle stroll. Plenty more to discover in the stories!', 'A good start. The Triangle has a lot of stories.',
-    'Not bad at all!', 'Solid local knowledge.', 'You know your Triangle.', 'Very impressive.', 'Nearly perfect!', 'Perfect! A true Triangle historian.'];
+  const prize = award(score, results.length);
   const stats = store.get('t100-trail-stats') || { played: 0, streak: 0, last: null, best: 0 };
   card.innerHTML = `
-    <p class="quiz-count">${mode === 'practice' ? 'Practice round' : `Trail #${dayNumber(iso)} · ${esc(niceDate(iso))}`}</p>
+    <p class="quiz-count">${mode === 'practice' ? 'Practice round' : `Trail #${dayNumber(iso)}`}</p>
     <h2 class="quiz-q">${score} out of ${results.length}</h2>
     <p class="quiz-grid" role="img" aria-label="${score} right, ${results.length - score} wrong">${results.map(r => `<span class="${r ? 'yes' : 'no'}"></span>`).join('')}</p>
-    <p>You walked as far as <strong>${esc(LANDMARKS[score])}</strong>. ${esc(lines[Math.min(score, lines.length - 1)])}</p>
+    <div class="quiz-award ${prize.cls}"><span class="quiz-award-medal" aria-hidden="true"></span><p>${prize.html}</p></div>
+    <p>You walked as far as <strong>${esc(LANDMARKS[score])}</strong>.</p>
     ${mode === 'daily' && stats.played ? `<p class="quiz-stats">Played ${stats.played} · streak ${stats.streak} day${stats.streak === 1 ? '' : 's'} · best ${stats.best}/7</p>` : ''}
     <div class="quiz-actions">
       ${mode === 'daily' ? '<button type="button" class="btn btn-primary quiz-share">Share your score</button>' : ''}
       <button type="button" class="btn btn-secondary quiz-practice">Play a practice round</button>
       <a class="btn btn-secondary" href="/stories/">Read the stories</a>
     </div>
-    <p class="quiz-note">${mode === 'daily' ? 'A new Trail opens at midnight.' : 'Practice rounds don’t count towards your streak.'} Got a question we should ask? <a href="mailto:triangle100project@gmail.com?subject=Triangle%20Trail%20question">Send it in</a>.</p>`;
+    <p class="quiz-note">${mode === 'daily' ? `The next Trail opens at 19:29, in ${untilNext()}.` : 'Practice rounds don’t count towards your streak.'} Got a question we should ask? <a href="mailto:triangle100project@gmail.com?subject=Triangle%20Trail%20question">Send it in</a>.</p>`;
   card.querySelector('.quiz-share')?.addEventListener('click', async () => {
     const text = shareText(iso, results);
     try {
@@ -257,7 +289,7 @@ function recordDaily(iso, results) {
 (async function start() {
   const iso = dublinToday();
   const pool = await loadStoryQuestions();
-  $('#quiz-sub').textContent = `Trail #${dayNumber(iso)} · ${niceDate(iso)}. Seven questions on the stories and houses of the Triangle. Each right answer walks you a step further.`;
+  $('#quiz-sub').textContent = `Trail #${dayNumber(iso)}, open until 19:29 ${closesWhen()}. Seven questions on the stories and houses of the Triangle. Each right answer walks you a step further.`;
   const saved = store.get(`t100-trail-${iso}`);
   if (saved?.done) { summary(saved.results, { mode: 'daily', iso, pool }); return; }
   const questions = dailySet(pool, iso);

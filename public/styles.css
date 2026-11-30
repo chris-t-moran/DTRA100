@@ -635,6 +635,19 @@ body.page { overflow: auto; }
 /* Triangle Trail quiz */
 .quiz { display: flex; flex-direction: column; gap: 14px; }
 .quiz-sub { color: var(--ink-2); }
+.quiz-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.quiz-time {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; border-radius: 999px;
+  background: var(--ochre-tint, #F5E9D8); color: var(--ochre-text); font: 500 14px var(--font-ui);
+}
+.quiz-time strong { font: 700 17px var(--font-serif); letter-spacing: .02em; }
+.quiz-time svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.quiz-award { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: var(--r-md); background: var(--paper); border: 1.5px solid var(--line-strong); }
+.quiz-award p { line-height: 1.45; }
+.quiz-award-medal { flex: none; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff8 0 18%, transparent 19%), var(--medal, #B8B2A6); box-shadow: inset 0 0 0 3px #0001, 0 2px 0 #0002; }
+.quiz-award.blowin { --medal: #B8B2A6; }
+.quiz-award.braine { --medal: #C98A3A; border-color: #E3C9A4; background: #FBF5EC; }
+.quiz-award.mafia { --medal: #1F6B43; border-color: var(--green); background: var(--green-tint); }
 .trail {
   --progress: 0;
   position: relative; list-style: none; margin: 8px 0 4px; padding: 0; display: grid;
