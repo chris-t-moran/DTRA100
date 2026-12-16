@@ -158,9 +158,10 @@ const utils = {
   // Spam guard: hidden "website" field only bots fill in, plus a minimum
   // time between the form appearing and being submitted.
   honeypotHTML: '<div class="hp-field" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">' +
-    '<label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>',
+    '<label>Leave this empty <input type="text" name="t100_hp_check" tabindex="-1" autocomplete="new-password" data-lpignore="true" data-1p-ignore></label></div>',
   looksLikeBot: (form, minMs = 4000) => {
-    const hp = form.querySelector('input[name="website"]');
+    // Named so browsers and password managers don't autofill it (they fill fields called "website")
+    const hp = form.querySelector('input[name="t100_hp_check"]');
     const opened = Number(form.dataset.openedAt || 0);
     return (hp && hp.value.trim() !== '') || (opened && Date.now() - opened < minMs);
   },
@@ -1611,7 +1612,7 @@ function showStoryForm(prefillTitle = '') {
       
       if (!title || !description) return;
       
-      if (utils.looksLikeBot(e.target, 8000)) {
+      if (utils.looksLikeBot(e.target, 3000)) {
         e.target.reset();
         closeForm();
         utils.toast(thanks, { type: 'success', duration: 6000 });
